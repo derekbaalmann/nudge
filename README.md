@@ -36,6 +36,25 @@ The watch runs no model: it streams the mic to the phone over the Wear Data Laye
 and gets the result back. If the phone isn't reachable, the recording is queued and the phone
 transcribes and saves it when it reconnects.
 
+## Voice typing anywhere
+
+The same Parakeet model can type for you in any app, so there's one copy in memory and nothing
+leaves the phone. Three ways in:
+
+- **Voice keyboard** ("Nudge voice typing"). Keyboards with a voice key switch to it: in
+  FUTO Keyboard, Settings › Voice Input › pick *Nudge voice typing*. Turn it on first under
+  Android's keyboard settings (Nudge › Settings › Voice typing has a shortcut). It starts
+  listening at once, types what you said into the field, and switches back.
+- **System speech recognizer**, for apps that use Android's `SpeechRecognizer`. Point the system
+  at it with adb (save the old value first so you can put it back; Samsung updates sometimes reset it):
+  `adb shell settings get secure voice_recognition_service`, then
+  `adb shell settings put secure voice_recognition_service app.nudge/.voice.ParakeetRecognitionService`.
+- **"Speak now" screen** for apps that send `RECOGNIZE_SPEECH`; pick Nudge if Android asks.
+
+Dictation stops on its own after a pause (3 s by default, adjustable in Settings › Voice typing),
+so stopping to think doesn't cut you off; tap **Done** to finish right away. Reminders still
+record until you tap stop.
+
 ## Triggers
 
 | Say | Trigger |
@@ -116,8 +135,10 @@ Data is a few JSON files in the app's private storage (`reminders.json`, `target
 
 Tested on a Galaxy S22 Ultra (Android 16) and Galaxy Watch Ultra (Wear OS, 32-bit userspace):
 voice capture on both, the watch-to-phone round trip, transcription, parsing, the confirm card,
-timed reminders with Done/Sleep, and multi-select. Not yet verified on real hardware: Bluetooth,
-wifi and location triggers, the watch tile and complication, and the watch's offline queue.
+timed reminders with Done/Sleep, multi-select, and the voice keyboard (on an emulator). Not yet
+verified on real hardware: Bluetooth,
+wifi and location triggers, the watch tile and complication, the watch's offline queue, and the
+system speech recognizer service.
 English only.
 
 ## Credits & licenses

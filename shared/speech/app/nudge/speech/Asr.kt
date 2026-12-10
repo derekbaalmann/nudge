@@ -90,17 +90,22 @@ object Asr {
         val t0 = System.currentTimeMillis()
         // A little silence on both ends helps the first and last words.
         val pad = FloatArray(SAMPLE_RATE / 4)
-        val s = r.createStream()
-        return try {
-            s.acceptWaveform(pad + samples + pad, SAMPLE_RATE)
-            r.decode(s)
-            r.getResult(s).text.trim().also {
-                Log.i(TAG, "${samples.size / 16} ms of audio in ${System.currentTimeMillis() - t0} ms: \"$it\"")
+        // One at a time: reminders, the watch, and voice typing all share this one model.
+        synchronized(decodeLock) {
+            val s = r.createStream()
+            return try {
+                s.acceptWaveform(pad + samples + pad, SAMPLE_RATE)
+                r.decode(s)
+                r.getResult(s).text.trim().also {
+                    Log.i(TAG, "${samples.size / 16} ms of audio in ${System.currentTimeMillis() - t0} ms: \"$it\"")
+                }
+            } finally {
+                s.release()
             }
-        } finally {
-            s.release()
         }
     }
+
+    private val decodeLock = Object()
 
     /** 16-bit little-endian PCM bytes to floats. */
     fun pcmToFloats(pcm: ByteArray): FloatArray {

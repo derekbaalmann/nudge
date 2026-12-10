@@ -103,6 +103,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                 SwitchRow("Nag new reminders by default", s.nagByDefault) { v -> set { it.copy(nagByDefault = v) } }
                 SwitchRow("Strong buzz on the watch", s.watchBuzz) { v -> set { it.copy(watchBuzz = v) } }
             }
+            Section("Voice typing") { VoiceTypingSettings(s.dictationSilenceMs) { v -> set { it.copy(dictationSilenceMs = v) } } }
             Section("Capture") {
                 val ctx = LocalContext.current
                 val installed = app.nudge.speech.Asr.installed(ctx)
@@ -334,6 +335,54 @@ fun PermissionList() {
             if (!p.granted) TextButton(onClick = p.ask) { Text("Allow") }
         }
     }
+}
+
+@Composable
+private fun VoiceTypingSettings(pauseMs: Int, onPause: (Int) -> Unit) {
+    val ctx = LocalContext.current
+    var refresh by remember { mutableIntStateOf(0) }
+    LifecycleResumeEffect(Unit) { refresh++; onPauseOrDispose { } }
+    @Suppress("UNUSED_EXPRESSION") refresh
+    val imeOn = ctx.getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+        .enabledInputMethodList.any { it.packageName == ctx.packageName }
+    // Android's system recognizer. Some builds don't let apps read it; then we just don't show it.
+    val recognizer = runCatching {
+        AndroidSettings.Secure.getString(ctx.contentResolver, "voice_recognition_service")
+    }.getOrNull()
+
+    Text(
+        "Type with Parakeet in any app. Pick “Nudge voice typing” as your keyboard's voice input " +
+            "(FUTO Keyboard: Settings › Voice Input).",
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+            if (imeOn) Icons.Filled.CheckCircle else Icons.Outlined.Circle, null,
+            tint = if (imeOn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+        )
+        Spacer(Modifier.width(12.dp))
+        Text(if (imeOn) "Voice typing keyboard is on" else "Voice typing keyboard is off", Modifier.weight(1f))
+        if (!imeOn) TextButton(onClick = {
+            ctx.startActivity(Intent(AndroidSettings.ACTION_INPUT_METHOD_SETTINGS))
+        }) { Text("Turn on") }
+    }
+    if (recognizer != null) Row(verticalAlignment = Alignment.CenterVertically) {
+        val ours = recognizer.startsWith(ctx.packageName + "/")
+        Icon(
+            if (ours) Icons.Filled.CheckCircle else Icons.Outlined.Circle, null,
+            tint = if (ours) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+        )
+        Spacer(Modifier.width(12.dp))
+        Text(
+            if (ours) "Android's speech recognizer is Parakeet"
+            else "Android's speech recognizer is ${recognizer.substringBefore('/').ifBlank { "the default" }}",
+            Modifier.weight(1f),
+        )
+    }
+    ChipRow("Stop after a pause of", listOf(1500, 2000, 3000, 4000, 5000), pauseMs,
+        { if (it % 1000 == 0) "${it / 1000} s" else "%.1f s".format(it / 1000f) }, onPause)
+    Text("Tap Done to finish sooner.", style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable

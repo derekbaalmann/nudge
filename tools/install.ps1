@@ -64,6 +64,8 @@ if (-not $SkipPhone) {
             & $adb -s $phone push $f.FullName "$remoteBase/$($m.Name)/$($f.Name)" | Out-Null
         }
     }
+    # Folders adb creates are owner-only on some phones, which would hide the model from the app.
+    & $adb -s $phone shell "chmod -R a+rwX $remoteBase" | Out-Null
     # Restart so the helper service loads the model.
     & $adb -s $phone shell "am force-stop app.nudge; am start -n app.nudge/.ui.MainActivity" | Out-Null
 }

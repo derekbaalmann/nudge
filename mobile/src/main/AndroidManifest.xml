@@ -117,6 +117,42 @@
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
 
+        <!-- Voice typing with Parakeet: a voice keyboard (what FUTO's mic key switches to), the
+             system speech recognizer, and the "speak now" activity apps can call. -->
+        <service
+            android:name=".voice.NudgeVoiceIme"
+            android:exported="true"
+            android:label="@string/voice_ime_name"
+            android:permission="android.permission.BIND_INPUT_METHOD">
+            <intent-filter>
+                <action android:name="android.view.InputMethod" />
+            </intent-filter>
+            <meta-data android:name="android.view.im" android:resource="@xml/voice_ime" />
+        </service>
+
+        <service
+            android:name=".voice.ParakeetRecognitionService"
+            android:exported="true"
+            android:label="Parakeet (Nudge)">
+            <intent-filter>
+                <action android:name="android.speech.RecognitionService" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data android:name="android.speech" android:resource="@xml/recognition_service" />
+        </service>
+
+        <activity
+            android:name=".voice.VoiceInputActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity="app.nudge.voice"
+            android:theme="@style/Theme.Nudge.Overlay">
+            <intent-filter>
+                <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <service android:name=".wear.PhoneListenerService" android:exported="true">
             <intent-filter>
                 <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />

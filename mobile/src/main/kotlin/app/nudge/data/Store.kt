@@ -34,6 +34,8 @@ data class Settings(
     val watchBuzz: Boolean = true,
     /** Keep the speech model loaded in a background service so recording is instant (~200 MB RAM). */
     val keepReady: Boolean = true,
+    /** Voice typing finishes on its own after this much quiet once you've started talking. */
+    val dictationSilenceMs: Int = 3000,
     val parser: ParserConfig = ParserConfig(),
     val onboarded: Boolean = false,
 )

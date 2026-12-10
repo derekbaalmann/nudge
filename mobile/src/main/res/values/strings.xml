@@ -2,4 +2,6 @@
     <string name="record_short">Record</string>
     <string name="record_long">Record a reminder</string>
     <string name="widget_desc">One tap to record a reminder</string>
+    <string name="voice_ime_name">Nudge voice typing</string>
+    <string name="voice_ime_subtype">Nudge voice typing (Parakeet)</string>
 </resources>
