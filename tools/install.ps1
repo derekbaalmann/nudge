@@ -4,6 +4,12 @@
 #   .\tools\install.ps1 -Watch 192.168.1.50:41234   # phone + watch
 #   .\tools\install.ps1 -Watch 192.168.1.50:41234 -SkipPhone
 #   .\tools\install.ps1 -NoBuild ...         # reuse the last build
+#   .\tools\install.ps1 -SystemRecognizer    # also make Parakeet Android's speech recognizer
+#
+# Android resets the system speech recognizer whenever its app is force-stopped (this script
+# restarts Nudge), so if Parakeet was the recognizer before, it is put back afterwards.
+# The value it replaced the first time is saved in .recognizer-backup (undo with
+# `adb shell settings put secure voice_recognition_service <that value>`).
 #
 # The accurate speech model (Parakeet, ~630 MB) is copied to the phone once, next to the app's
 # data, instead of living in the APK; later installs skip it when it's already there.
@@ -11,7 +17,8 @@
 param(
     [string]$Watch,
     [switch]$SkipPhone,
-    [switch]$NoBuild
+    [switch]$NoBuild,
+    [switch]$SystemRecognizer
 )
 $ErrorActionPreference = "Stop"
 $root = Split-Path $PSScriptRoot -Parent
@@ -50,6 +57,8 @@ if (-not $SkipPhone) {
     $phone = (& $adb devices) | Select-String "^(\S+)\s+device$" | ForEach-Object { $_.Matches[0].Groups[1].Value } |
         Where-Object { $_ -notmatch ":" -and $_ -notmatch "^emulator" } | Select-Object -First 1
     if (-not $phone) { throw "No phone on USB. Plug it in and allow USB debugging." }
+    $ours = "app.nudge/.voice.ParakeetRecognitionService"
+    $prevRecognizer = "$(& $adb -s $phone shell settings get secure voice_recognition_service)".Trim()
     Write-Host "Installing on phone $phone..."
     & $adb -s $phone install -r (Apk "mobile")
 
@@ -68,6 +77,16 @@ if (-not $SkipPhone) {
     & $adb -s $phone shell "chmod -R a+rwX $remoteBase" | Out-Null
     # Restart so the helper service loads the model.
     & $adb -s $phone shell "am force-stop app.nudge; am start -n app.nudge/.ui.MainActivity" | Out-Null
+
+    if ($SystemRecognizer -or $prevRecognizer -like "app.nudge/*") {
+        $backup = Join-Path $root ".recognizer-backup"
+        if ($prevRecognizer -notlike "app.nudge/*" -and $prevRecognizer -and $prevRecognizer -ne "null") {
+            Set-Content -Path $backup -Value $prevRecognizer -Encoding ascii
+            Write-Host "Previous speech recognizer saved to .recognizer-backup: $prevRecognizer"
+        }
+        & $adb -s $phone shell settings put secure voice_recognition_service $ours
+        Write-Host "System speech recognizer: $("$(& $adb -s $phone shell settings get secure voice_recognition_service)".Trim())"
+    }
 }
 
 if ($Watch) {

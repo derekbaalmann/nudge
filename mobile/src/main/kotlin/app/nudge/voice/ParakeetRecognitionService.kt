@@ -52,6 +52,7 @@ class ParakeetRecognitionService : RecognitionService() {
             .takeIf { it > 0 } ?: Store.settings.value.dictationSilenceMs.toLong()
         val c = VoiceCapture(
             this,
+            testWav = debugWav(),
             autoStopSilenceMs = silence,
             noSpeechTimeoutMs = silence + 7_000,
             recordContext = recordAs,
@@ -95,6 +96,12 @@ class ParakeetRecognitionService : RecognitionService() {
         capture?.cancel()
         scope.cancel()
         super.onDestroy()
+    }
+
+    /** Debug builds only: listen to files/ime_test.wav instead of the mic, for automated tests. */
+    private fun debugWav(): java.io.File? {
+        if (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE == 0) return null
+        return java.io.File(getExternalFilesDir(null), "ime_test.wav").takeIf { it.exists() }
     }
 
     private inline fun safe(block: () -> Unit) {

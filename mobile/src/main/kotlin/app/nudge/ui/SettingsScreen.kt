@@ -373,16 +373,75 @@ private fun VoiceTypingSettings(pauseMs: Int, onPause: (Int) -> Unit) {
             tint = if (ours) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
         )
         Spacer(Modifier.width(12.dp))
-        Text(
-            if (ours) "Android's speech recognizer is Parakeet"
-            else "Android's speech recognizer is ${recognizer.substringBefore('/').ifBlank { "the default" }}",
-            Modifier.weight(1f),
-        )
+        Column(Modifier.weight(1f)) {
+            Text(
+                if (ours) "Android's speech recognizer is Parakeet"
+                else "Android's speech recognizer is ${recognizer.substringBefore('/').ifBlank { "the default" }}",
+            )
+            if (!ours) Text(
+                "Android switches it back if Nudge is force-stopped. To use Parakeet, plug in and run " +
+                    "tools/install.ps1 -SystemRecognizer.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
+    RecognizerTest()
     ChipRow("Stop after a pause of", listOf(1500, 2000, 3000, 4000, 5000), pauseMs,
         { if (it % 1000 == 0) "${it / 1000} s" else "%.1f s".format(it / 1000f) }, onPause)
     Text("Tap Done to finish sooner.", style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+/**
+ * Uses Android's default SpeechRecognizer, exactly as other apps do, so you can see whether
+ * the system recognizer (Parakeet, if it's set) is answering.
+ */
+@Composable
+private fun RecognizerTest() {
+    val ctx = LocalContext.current
+    var status by remember { mutableStateOf<String?>(null) }
+    var recognizer by remember { mutableStateOf<android.speech.SpeechRecognizer?>(null) }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { recognizer?.destroy() } }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        OutlinedButton(onClick = {
+            recognizer?.destroy()
+            if (!android.speech.SpeechRecognizer.isRecognitionAvailable(ctx)) {
+                status = "No speech recognizer is available"; return@OutlinedButton
+            }
+            val r = android.speech.SpeechRecognizer.createSpeechRecognizer(ctx)
+            recognizer = r
+            status = "Starting…"
+            r.setRecognitionListener(object : android.speech.RecognitionListener {
+                override fun onReadyForSpeech(params: android.os.Bundle?) { status = "Listening… say something" }
+                override fun onBeginningOfSpeech() {}
+                override fun onRmsChanged(rmsdB: Float) {}
+                override fun onBufferReceived(buffer: ByteArray?) {}
+                override fun onEndOfSpeech() { status = "Working on it…" }
+                override fun onError(error: Int) { status = "Error $error (${recognizerError(error)})" }
+                override fun onResults(results: android.os.Bundle?) {
+                    val text = results?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+                    status = "Heard: “${text ?: ""}”"
+                }
+                override fun onPartialResults(partialResults: android.os.Bundle?) {}
+                override fun onEvent(eventType: Int, params: android.os.Bundle?) {}
+            })
+            r.startListening(Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(
+                android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM,
+            ))
+        }) { Text("Test speech recognizer") }
+    }
+    status?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+}
+
+private fun recognizerError(code: Int) = when (code) {
+    android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "heard nothing"
+    android.speech.SpeechRecognizer.ERROR_NO_MATCH -> "no match"
+    android.speech.SpeechRecognizer.ERROR_AUDIO -> "microphone problem"
+    android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "no microphone permission"
+    android.speech.SpeechRecognizer.ERROR_CLIENT -> "client"
+    android.speech.SpeechRecognizer.ERROR_SERVER -> "recognizer failed"
+    android.speech.SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "busy"
+    else -> "see logcat"
 }
 
 @Composable

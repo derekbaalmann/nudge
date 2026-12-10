@@ -45,10 +45,10 @@ leaves the phone. Three ways in:
   FUTO Keyboard, Settings › Voice Input › pick *Nudge voice typing*. Turn it on first under
   Android's keyboard settings (Nudge › Settings › Voice typing has a shortcut). It starts
   listening at once, types what you said into the field, and switches back.
-- **System speech recognizer**, for apps that use Android's `SpeechRecognizer`. Point the system
-  at it with adb (save the old value first so you can put it back; Samsung updates sometimes reset it):
-  `adb shell settings get secure voice_recognition_service`, then
-  `adb shell settings put secure voice_recognition_service app.nudge/.voice.ParakeetRecognitionService`.
+- **System speech recognizer**, for apps that use Android's `SpeechRecognizer`: run
+  `tools/install.ps1 -SystemRecognizer` (it saves the old value to `.recognizer-backup`). Android
+  resets this whenever Nudge is force-stopped; the install script puts it back after its own restart,
+  and Settings › Voice typing shows when it has been reset. *Test speech recognizer* there checks it.
 - **"Speak now" screen** for apps that send `RECOGNIZE_SPEECH`; pick Nudge if Android asks.
 
 Dictation stops on its own after a pause (3 s by default, adjustable in Settings › Voice typing),
