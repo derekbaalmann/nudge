@@ -41,10 +41,12 @@ transcribes and saves it when it reconnects.
 The same Parakeet model can type for you in any app, so there's one copy in memory and nothing
 leaves the phone. Three ways in:
 
-- **Voice keyboard** ("Nudge voice typing"). Keyboards with a voice key switch to it: in
-  FUTO Keyboard, Settings › Voice Input › pick *Nudge voice typing*. Turn it on first under
-  Android's keyboard settings (Nudge › Settings › Voice typing has a shortcut). It starts
-  listening at once, types what you said into the field, and switches back.
+- **Voice keyboard** ("Nudge voice typing"). Keyboards with a voice key switch to it. Turn it on
+  under Android's keyboard settings (Nudge › Settings › Voice typing has a shortcut), then in
+  FUTO Keyboard turn on Settings › Voice Input › *Disable built-in voice input*. FUTO 0.1.30 then
+  asks Android for "a voice keyboard", and Android prefers preinstalled ones, so also switch
+  **off** *Google voice typing* in the keyboard list. (Newer FUTO builds let you pick the voice
+  keyboard by name.) It starts listening at once, types what you said, and switches back.
 - **System speech recognizer**, for apps that use Android's `SpeechRecognizer`: run
   `tools/install.ps1 -SystemRecognizer` (it saves the old value to `.recognizer-backup`). Android
   resets this whenever Nudge is force-stopped; the install script puts it back after its own restart,
