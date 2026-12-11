@@ -4,7 +4,10 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
 import android.media.AudioFormat
+import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.os.Process
@@ -94,6 +97,18 @@ class VoiceCapture(
                 return@thread
             }
             record?.startRecording()
+            // Pause music/videos while listening; they resume when we let go below.
+            val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
+                .setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_ASSISTANT)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build(),
+                )
+                .setOnAudioFocusChangeListener { }
+                .build()
+            val audio = context.getSystemService(AudioManager::class.java)
+            runCatching { audio?.requestAudioFocus(focus) }
 
             val chunk = ShortArray(Asr.SAMPLE_RATE / 20) // 50 ms
             val chunkMs = 50L
@@ -146,6 +161,7 @@ class VoiceCapture(
                 running = false
                 record?.stop()
                 record?.release()
+                runCatching { audio?.abandonAudioFocusRequest(focus) }
                 _level.value = 0f
                 _recording.value = false
             }
