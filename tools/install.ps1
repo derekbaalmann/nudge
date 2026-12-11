@@ -7,7 +7,8 @@
 #   .\tools\install.ps1 -SystemRecognizer    # also make Parakeet Android's speech recognizer
 #
 # Android resets the system speech recognizer whenever its app is force-stopped (this script
-# restarts Nudge), so if Parakeet was the recognizer before, it is put back afterwards.
+# restarts Nudge) and after reboots. -SystemRecognizer also grants Nudge WRITE_SECURE_SETTINGS so it
+# puts Parakeet back by itself (Settings > Voice typing can turn that off).
 # The value it replaced the first time is saved in .recognizer-backup (undo with
 # `adb shell settings put secure voice_recognition_service <that value>`).
 #
@@ -85,6 +86,8 @@ if (-not $SkipPhone) {
             Write-Host "Previous speech recognizer saved to .recognizer-backup: $prevRecognizer"
         }
         & $adb -s $phone shell settings put secure voice_recognition_service $ours
+        # Let Nudge put it back by itself after reboots and force-stops (Android resets it then).
+        & $adb -s $phone shell pm grant app.nudge android.permission.WRITE_SECURE_SETTINGS
         Write-Host "System speech recognizer: $("$(& $adb -s $phone shell settings get secure voice_recognition_service)".Trim())"
     }
 }

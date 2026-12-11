@@ -36,6 +36,8 @@ data class Settings(
     val keepReady: Boolean = true,
     /** Voice typing finishes on its own after this much quiet once you've started talking. */
     val dictationSilenceMs: Int = 3000,
+    /** Put Parakeet back as Android's speech recognizer whenever Android resets it (needs adb grant). */
+    val keepParakeetRecognizer: Boolean = true,
     val parser: ParserConfig = ParserConfig(),
     val onboarded: Boolean = false,
 )

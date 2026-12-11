@@ -22,6 +22,15 @@ object Paths {
     /** Watch -> phone channel: live 16 kHz mono PCM while recording. Path is followed by "/<capture id>". */
     const val AUDIO_STREAM = "/nudge/audio-stream"
 
+    /**
+     * Watch -> phone channel for voice typing: plain transcription, no reminder parsing.
+     * Followed by "/<capture id>". Shares the [AUDIO_STREAM] prefix so one listener gets both.
+     */
+    const val DICTATE_STREAM = "/nudge/audio-stream/dictate"
+
+    /** Phone -> watch message: capture id, a newline, then the typed text (empty if nothing heard). */
+    const val DICTATION = "/nudge/dictation"
+
     /** Phone -> watch message: the finished [WatchDraft] as JSON. */
     const val RESULT = "/nudge/result"
 
@@ -47,6 +56,8 @@ data class WatchState(
     val targets: List<SavedTarget> = emptyList(),
     val parser: ParserConfig = ParserConfig(),
     val confirmSeconds: Int = 5,
+    /** Voice typing finishes after this much quiet once you've started talking. */
+    val dictationSilenceMs: Int = 3000,
     val snoozeA: Int = 15,
     val snoozeB: Int = 60,
     val updatedAt: Long = 0,

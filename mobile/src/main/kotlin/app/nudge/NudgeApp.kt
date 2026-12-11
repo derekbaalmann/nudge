@@ -13,5 +13,6 @@ class NudgeApp : Application() {
         Store.init(this)
         Engine.init(this)
         Notifier.channels(this)
+        app.nudge.voice.RecognizerKeeper.ensure(this)
     }
 }

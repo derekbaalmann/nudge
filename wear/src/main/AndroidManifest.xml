@@ -48,6 +48,31 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- Voice typing: a voice keyboard for replies, and the "speak now" screen apps can call.
+             Both stream the mic to the phone, whose Parakeet model does the transcribing. -->
+        <service
+            android:name=".WatchVoiceIme"
+            android:exported="true"
+            android:label="Nudge voice typing"
+            android:permission="android.permission.BIND_INPUT_METHOD">
+            <intent-filter>
+                <action android:name="android.view.InputMethod" />
+            </intent-filter>
+            <meta-data android:name="android.view.im" android:resource="@xml/voice_ime" />
+        </service>
+
+        <activity
+            android:name=".WatchVoiceInputActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=".voice"
+            android:theme="@style/Theme.Capture">
+            <intent-filter>
+                <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <service android:name=".WatchListenerService" android:exported="true">
             <intent-filter>
                 <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />

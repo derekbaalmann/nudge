@@ -378,11 +378,18 @@ private fun VoiceTypingSettings(pauseMs: Int, onPause: (Int) -> Unit) {
                 if (ours) "Android's speech recognizer is Parakeet"
                 else "Android's speech recognizer is ${recognizer.substringBefore('/').ifBlank { "the default" }}",
             )
-            if (!ours) Text(
-                "Android switches it back if Nudge is force-stopped. To use Parakeet, plug in and run " +
+            if (!ours && !app.nudge.voice.RecognizerKeeper.canKeep(ctx)) Text(
+                "Android switches it back after a restart or force-stop. To use Parakeet, plug in and run " +
                     "tools/install.ps1 -SystemRecognizer.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+    }
+    if (app.nudge.voice.RecognizerKeeper.canKeep(ctx)) {
+        val keep = Store.settings.collectAsState().value.keepParakeetRecognizer
+        SwitchRow("Keep Parakeet as Android's recognizer", keep) { v ->
+            Store.updateSettings { it.copy(keepParakeetRecognizer = v) }
+            if (v) app.nudge.voice.RecognizerKeeper.ensure(ctx)
         }
     }
     RecognizerTest()

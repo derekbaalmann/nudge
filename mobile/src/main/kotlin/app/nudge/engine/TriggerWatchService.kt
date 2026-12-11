@@ -102,6 +102,8 @@ class TriggerWatchService : Service() {
             return
         }
         if (Store.settings.value.keepReady) app.nudge.speech.Asr.warmUp(this)
+        app.nudge.voice.RecognizerKeeper.ensure(this)
+        app.nudge.voice.RecognizerKeeper.watch(this)
         val cm = getSystemService(ConnectivityManager::class.java)
         // If wifi is already up, its first report is the starting point, not an arrival.
         baselined = cm.getNetworkCapabilities(cm.activeNetwork)

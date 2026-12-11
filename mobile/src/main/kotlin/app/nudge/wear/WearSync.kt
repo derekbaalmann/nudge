@@ -66,6 +66,7 @@ object WearSync {
                 targets = Store.targets.value,
                 parser = s.parser,
                 confirmSeconds = s.confirmSeconds,
+                dictationSilenceMs = s.dictationSilenceMs,
                 snoozeA = s.snoozeA,
                 snoozeB = s.snoozeB,
                 updatedAt = now,
@@ -157,6 +158,7 @@ class PhoneListenerService : WearableListenerService() {
     override fun onChannelOpened(channel: ChannelClient.Channel) {
         if (!channel.path.startsWith(Paths.AUDIO_STREAM)) return
         val id = channel.path.substringAfterLast('/')
+        val dictation = channel.path.startsWith(Paths.DICTATE_STREAM + "/")
         val node = channel.nodeId
         val app = applicationContext
         Asr.warmUp(app)
@@ -177,6 +179,12 @@ class PhoneListenerService : WearableListenerService() {
                 }
                 val t0 = System.currentTimeMillis()
                 val heard = tx.finish() ?: ""
+                if (dictation) {
+                    // Voice typing on the watch: just the words.
+                    messages.sendMessage(node, Paths.DICTATION, (id + "\n" + heard).encodeToByteArray()).await()
+                    Log.i("NudgeWearSync", "watch dictation ${System.currentTimeMillis() - t0} ms: \"$heard\"")
+                    return@launch
+                }
                 val p = parse(heard, Engine.now())
                 val draft = WatchDraft.from(id, p)
                 messages.sendMessage(
